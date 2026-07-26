@@ -1,5 +1,11 @@
 import UrlIntoSel_Plugin from "./main";
-import { PluginSettingTab, Setting } from "obsidian";
+import {
+  App,
+  PluginSettingTab,
+  Setting,
+  requireApiVersion,
+  type SettingDefinitionItem,
+} from "obsidian";
 import { NothingSelected, PluginSettings } from "./types";
 
 export { NothingSelected, PluginSettings } from "./types";
@@ -13,9 +19,92 @@ export const DEFAULT_SETTINGS: PluginSettings = {
 };
 
 export class UrlIntoSelectionSettingsTab extends PluginSettingTab {
+  plugin: UrlIntoSel_Plugin;
+
+  constructor(app: App, plugin: UrlIntoSel_Plugin) {
+    super(app, plugin);
+    this.plugin = plugin;
+  }
+
+  getSettingDefinitions(): SettingDefinitionItem[] {
+    if (!requireApiVersion("1.13.0")) {
+      return [];
+    }
+
+    const { plugin } = this;
+
+    return [
+      {
+        type: "group",
+        heading: "URL-into-selection Settings",
+        items: [
+          {
+            name: "Fallback Regular expression",
+            desc: "Regular expression used to match URLs when default match fails.",
+            control: {
+              type: "text",
+              key: "regex",
+              placeholder: "Enter regular expression here..",
+              validate: (value) =>
+                value.length > 0
+                  ? undefined
+                  : "Regular expression cannot be empty.",
+            },
+          },
+          {
+            name: "Behavior on pasting URL when nothing is selected",
+            desc: "Auto Select: Automatically select word surrounding the cursor.",
+            render: (setting) => {
+              const options: Record<NothingSelected, string> = {
+                0: "Do nothing",
+                1: "Auto Select",
+                2: "Insert [](url)",
+                3: "Insert <url>",
+              };
+
+              setting.addDropdown((dropdown) => {
+                dropdown
+                  .addOptions(options)
+                  .setValue(plugin.settings.nothingSelected.toString())
+                  .onChange(async (value) => {
+                    plugin.settings.nothingSelected = +value;
+                    await plugin.saveSettings();
+                    this.update();
+                  });
+              });
+            },
+          },
+          {
+            name: "Whitelist for image embed syntax",
+            desc: createFragment((el) => {
+              el.appendText(
+                "![selection](url) will be used for URL that matches the following list.",
+              );
+              el.createEl("br");
+              el.appendText("Rules are regex-based, split by line break.");
+            }),
+            render: (setting) => {
+              setting.addTextArea((text) => {
+                text
+                  .setPlaceholder("Example:\nyoutu.?be|vimeo")
+                  .setValue(plugin.settings.listForImgEmbed)
+                  .onChange(async (value) => {
+                    plugin.settings.listForImgEmbed = value;
+                    await plugin.saveSettings();
+                  });
+                text.inputEl.rows = 6;
+                text.inputEl.cols = 25;
+              });
+            },
+          },
+        ],
+      },
+    ];
+  }
+
   display() {
     let { containerEl } = this;
-    const plugin: UrlIntoSel_Plugin = (this as any).plugin;
+    const { plugin } = this;
 
     containerEl.empty();
     containerEl.createEl("h2", { text: "URL-into-selection Settings" });
