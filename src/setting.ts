@@ -41,18 +41,14 @@ export class UrlIntoSelectionSettingsTab extends PluginSettingTab {
           {
             name: "Fallback Regular expression",
             desc: "Regular expression used to match URLs when default match fails.",
-            render: (setting) => {
-              setting.addText((text) =>
-                text
-                  .setPlaceholder("Enter regular expression here..")
-                  .setValue(plugin.settings.regex)
-                  .onChange(async (value) => {
-                    if (value.length > 0) {
-                      plugin.settings.regex = value;
-                      await plugin.saveSettings();
-                    }
-                  }),
-              );
+            control: {
+              type: "text",
+              key: "regex",
+              placeholder: "Enter regular expression here..",
+              validate: (value) =>
+                value.length > 0
+                  ? undefined
+                  : "Regular expression cannot be empty.",
             },
           },
           {
@@ -92,10 +88,9 @@ export class UrlIntoSelectionSettingsTab extends PluginSettingTab {
                 text
                   .setPlaceholder("Example:\nyoutu.?be|vimeo")
                   .setValue(plugin.settings.listForImgEmbed)
-                  .onChange((value) => {
+                  .onChange(async (value) => {
                     plugin.settings.listForImgEmbed = value;
-                    plugin.saveData(plugin.settings);
-                    return text;
+                    await plugin.saveSettings();
                   });
                 text.inputEl.rows = 6;
                 text.inputEl.cols = 25;
